@@ -1,0 +1,17 @@
+[Unit]
+Description=Soul King Discord Spotify/YouTube queue bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/discord-music-queue-bot
+EnvironmentFile=/home/hatch/workspace/discord-music-queue-bot/.env
+ExecStart=/home/hatch/workspace/discord-music-queue-bot/.venv/bin/python /home/hatch/workspace/discord-music-queue-bot/bot.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

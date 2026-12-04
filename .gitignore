@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/*.json
+data/*.tmp
+data/*.broken
+.env.*
+!.env.example
+assets/media-generation-*
+assets/soul-king-bot-ghost.gif
+*.zip
+assets/.thumbnails/
