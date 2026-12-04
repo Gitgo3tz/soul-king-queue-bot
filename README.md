@@ -58,13 +58,13 @@ Play sessions and achievements are stored in `data/tracker.json`. Friends can
 track sessions manually with `/session start` and `/session end`, and anyone
 can celebrate an achievement with `/achievement add`.
 
-Optional automatic session tracking uses Discord activity status. To enable
-it, turn on **Server Members Intent** and **Presence Intent** in the Discord
-Developer Portal under **Bot**, set `TRACK_DISCORD_ACTIVITY=true` in `.env`,
-restart the bot, then run `/sethypechannel` in the channel where automatic
-start/end hype should appear. Discord activity does not expose platform
-achievements, so achievements remain manual unless a platform integration is
-added later.
+Automatic game tracking is disabled by default. To enable Discord activity
+session tracking, turn on **Server Members Intent** and **Presence Intent** in
+the Discord Developer Portal under **Bot**, set both
+`TRACK_DISCORD_ACTIVITY=true` and `TRACK_GAMES=true` in `.env`, restart the
+bot, then run `/sethypechannel` in the channel where automatic start/end hype
+should appear. Discord activity does not expose platform achievements, so
+achievements remain manual unless a platform integration is added later.
 
 Registered streamer friends also receive automatic live shoutouts in the hype
 channel when Discord shows them as streaming. Register each streamer with
@@ -72,9 +72,10 @@ channel when Discord shows them as streaming. Register each streamer with
 `/shoutout` for a manual announcement. Direct Twitch/YouTube polling would
 require platform API credentials and channel IDs.
 
-Steam tracking is optional. Get a Steam Web API key from
-<https://steamcommunity.com/dev/apikey>, add it as `STEAM_API_KEY` in `.env`,
-restart the bot, set a hype channel with `/sethypechannel`, then link each
+Steam tracking is optional and also requires `TRACK_GAMES=true`. Get a Steam
+Web API key from <https://steamcommunity.com/dev/apikey>, add it as
+`STEAM_API_KEY` in `.env`, restart the bot, set a hype channel with
+`/sethypechannel`, then link each
 friend with `/steam link`. Profile input may be a Steam profile URL, vanity
 name, or SteamID64. Each friend's Steam profile and game details must be
 public. Soul King polls Steam every `STEAM_POLL_MINUTES` minutes (default 5),

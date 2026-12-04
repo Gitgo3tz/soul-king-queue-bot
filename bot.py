@@ -28,12 +28,21 @@ TRACKER_DATA_PATH = Path(
     os.getenv("TRACKER_DATA_PATH", BASE_DIR / "data" / "tracker.json")
 )
 TRACKER = TrackerStore(TRACKER_DATA_PATH)
-TRACK_DISCORD_ACTIVITY = os.getenv("TRACK_DISCORD_ACTIVITY", "false").strip().lower() in {
-    "1",
-    "true",
-    "yes",
-    "on",
-}
+
+
+def env_flag(name: str, default: bool = False) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+TRACK_DISCORD_ACTIVITY = env_flag("TRACK_DISCORD_ACTIVITY")
+# Automatic game/session/achievement tracking is disabled unless explicitly
+# enabled. Discord presence can still be used for streamer shoutouts.
+GAME_TRACKING_ENABLED = env_flag("TRACK_GAMES")
 STEAM_API_KEY = os.getenv("STEAM_API_KEY", "").strip()
 STEAM_POLL_MINUTES = max(1, int(os.getenv("STEAM_POLL_MINUTES", "5")))
 STEAM = SteamClient(STEAM_API_KEY) if STEAM_API_KEY else None
@@ -195,7 +204,7 @@ class MusicBot(discord.Client):
             await self.tree.sync(guild=guild)
         else:
             await self.tree.sync()
-        if STEAM:
+        if STEAM and GAME_TRACKING_ENABLED:
             self.loop.create_task(self.steam_poll_loop())
 
     async def steam_poll_loop(self) -> None:
@@ -208,7 +217,7 @@ class MusicBot(discord.Client):
             await asyncio.sleep(STEAM_POLL_MINUTES * 60)
 
     async def poll_steam_once(self) -> int:
-        if not STEAM:
+        if not STEAM or not GAME_TRACKING_ENABLED:
             return 0
         users = TRACKER.all_steam_users()
         if not users:
@@ -342,7 +351,7 @@ class MusicBot(discord.Client):
         before_games = playing(before)
         after_games = playing(after)
 
-        for game in sorted(after_games - before_games):
+        for game in sorted(after_games - before_games) if GAME_TRACKING_ENABLED else []:
             # Steam polling (or a manual /session start) may already be
             # tracking this exact game; don't hype the same start twice.
             profile = TRACKER.profile(after.guild.id, after.id, after.display_name)
@@ -363,7 +372,7 @@ class MusicBot(discord.Client):
                     after.guild, social.session_start(after.mention, game)
                 )
 
-        for game in sorted(before_games - after_games):
+        for game in sorted(before_games - after_games) if GAME_TRACKING_ENABLED else []:
             profile = TRACKER.profile(after.guild.id, after.id, after.display_name)
             active = profile.get("active_session")
             if not active or str(active.get("game", "")).casefold() != game.casefold():
@@ -1156,6 +1165,12 @@ async def steam_link(
     if not can_manage_streamer(interaction, friend):
         await interaction.response.send_message(persona.NO_PERMISSION, ephemeral=True)
         return
+    if not GAME_TRACKING_ENABLED:
+        await interaction.response.send_message(
+            "Automatic game tracking is disabled, so Steam profiles are not being tracked.",
+            ephemeral=True,
+        )
+        return
     if not STEAM:
         await interaction.response.send_message(
             "Steam tracking is not configured yet. Add `STEAM_API_KEY` to `.env` and restart Soul King.",
@@ -1250,6 +1265,12 @@ async def steam_list(interaction: discord.Interaction) -> None:
 
 @steam_group.command(name="check", description="Check Steam sessions and achievements now")
 async def steam_check(interaction: discord.Interaction) -> None:
+    if not GAME_TRACKING_ENABLED:
+        await interaction.response.send_message(
+            "Automatic game tracking is disabled, so Steam is not being checked.",
+            ephemeral=True,
+        )
+        return
     if not STEAM:
         await interaction.response.send_message(
             "Steam tracking is not configured yet. Add `STEAM_API_KEY` to `.env` and restart Soul King.",
