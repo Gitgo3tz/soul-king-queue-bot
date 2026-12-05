@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 
 import interactions as social
 import persona
+from instance_lock import acquire_instance_lock
 from links import ParsedLink, parse_request, source_label
 from queue_store import GuildQueue, QueueStore, Track
 from steam_client import SteamClient
@@ -1296,6 +1297,12 @@ def main() -> None:
             "DISCORD_TOKEN is missing. Copy .env.example to .env and add the bot token locally; "
             "never paste it into chat or commit it."
         )
+    # A second copy would double-ping every event; refuse to start one.
+    acquire_instance_lock(BASE_DIR / "data" / "soul-king.lock")
+    print(
+        "Automatic game tracking: "
+        + ("ON (TRACK_GAMES=true)" if GAME_TRACKING_ENABLED else "OFF")
+    )
     bot.run(token)
 
 
